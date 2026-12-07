@@ -16,7 +16,7 @@
         "ext-tokenizer": "*"
     },
     "require-dev": {
-        "phpstan/extension-installer": "^1.4.3",
+        "phpstan/extension-installer": "^1.4.4",
         "phpstan/phpstan": "^2",
         "phpunit/phpunit": "^9.6.21",
         "symfony/var-dumper": "^5.4.43|| ^6.0 || ^7.0 || ^8.0",

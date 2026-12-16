@@ -2,6 +2,11 @@
 
 namespace staabm\SideEffectsDetector;
 
+use function array_key_exists;
+use function count;
+use function in_array;
+use function is_array;
+
 final class SideEffectsDetector {
     /**
      * @var array<int>
@@ -88,7 +93,7 @@ final class SideEffectsDetector {
                 continue;
             }
 
-            if ($this->isAnonymousFunction($tokens, $i)) {
+            if ($token[0] === T_FUNCTION && $this->isAnonymousFunction($tokens, $i)) {
                 continue;
             }
 

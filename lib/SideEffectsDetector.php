@@ -126,6 +126,10 @@ final class SideEffectsDetector {
                 continue;
             }
 
+            if ($token[0] !== T_STRING && $token[0] !== T_VARIABLE) {
+                continue;
+            }
+
             $functionCall = $this->getFunctionCall($tokens, $i);
             if ($functionCall !== null) {
                 $callSideEffect = $this->getFunctionCallSideEffect($functionCall);

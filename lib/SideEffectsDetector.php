@@ -178,6 +178,10 @@ final class SideEffectsDetector {
                 return SideEffect::UNKNOWN_CLASS;
             }
         } else {
+            if (!\function_exists($functionName)) {
+                return SideEffect::MAYBE;
+            }
+
             try {
                 $reflectionFunction = new \ReflectionFunction($functionName);
                 $returnType = $reflectionFunction->getReturnType();

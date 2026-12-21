@@ -40,6 +40,15 @@ class SideEffectsDetectorTest extends TestCase {
         yield ['<?php MyClass::$x = 1;', [SideEffect::SCOPE_POLLUTION]];
         yield ['<?php $this->doFoo();', [SideEffect::MAYBE]];
         yield ['<?php MyClass::doFooBar();', [SideEffect::MAYBE]];
+        yield ['<?php $this -> x = 1;', [SideEffect::SCOPE_POLLUTION]];
+        yield ['<?php MyClass :: $x = 1;', [SideEffect::SCOPE_POLLUTION]];
+        yield ['<?php $this -> doFoo ();', [SideEffect::MAYBE]];
+        yield ['<?php MyClass :: doFooBar ();', [SideEffect::MAYBE]];
+        yield ['<?php $value = MyClass::CONSTANT;', [SideEffect::SCOPE_POLLUTION]];
+        yield ['<?php $value = $obj->property;', [SideEffect::SCOPE_POLLUTION]];
+        yield ['<?php $value = fopen;', []];
+        yield ['<?php fopen ("file.txt", "r");', [SideEffect::INPUT_OUTPUT]];
+        yield ['<?php $value = strlen ("abc");', []];
         yield ['<?php putenv("MY_X=1");', [SideEffect::SCOPE_POLLUTION]];
         yield ['<?php $x = getenv("MY_X");', []];
         yield ['<?php ini_set("memory_limit", "1024M");', [SideEffect::SCOPE_POLLUTION]];

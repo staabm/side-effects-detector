@@ -16,6 +16,15 @@ class SideEffectsDetectorTest extends TestCase {
         self::assertSame($expected, $detector->getSideEffects($code));
     }
 
+    public function testFunctionMetadataIsAvailableAcrossDetectorInstances(): void {
+        $first = new SideEffectsDetector();
+        self::assertSame([], $first->getSideEffects('<?php version_compare(PHP_VERSION, "8.0");'));
+        unset($first);
+
+        $second = new SideEffectsDetector();
+        self::assertSame([SideEffect::UNKNOWN_CLASS], $second->getSideEffects('<?php trigger_error("warning");'));
+    }
+
     static public function dataHasSideEffects():iterable
     {
         yield ['<?php function abc() {}', [SideEffect::SCOPE_POLLUTION]];

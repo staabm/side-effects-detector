@@ -41,6 +41,11 @@ class SideEffectsDetectorTest extends TestCase {
 
     static public function dataHasSideEffects():iterable
     {
+        yield ['before<?php exit; ?>after', [SideEffect::STANDARD_OUTPUT, SideEffect::PROCESS_EXIT]];
+        yield ['<?php function   fopen() {} echo $local;', [SideEffect::SCOPE_POLLUTION, SideEffect::STANDARD_OUTPUT]];
+        yield ['<?php $callback = function   () { print $_ENV["HOME"]; };', [SideEffect::STANDARD_OUTPUT, SideEffect::SCOPE_POLLUTION]];
+        yield ['<?php $local = strlen   ("abc");', []];
+        yield ['<?php $GLOBALS', [SideEffect::SCOPE_POLLUTION]];
         yield ['<?php function abc() {}', [SideEffect::SCOPE_POLLUTION]];
 
         if (PHP_VERSION_ID < 80000) {

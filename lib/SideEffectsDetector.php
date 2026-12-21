@@ -62,7 +62,8 @@ final class SideEffectsDetector {
     private array $functionMetadata;
 
     public function __construct() {
-        $functionMeta = require __DIR__ . '/functionMetadata.php';
+        static $functionMeta = null;
+        $functionMeta ??= require __DIR__ . '/functionMetadata.php';
         if (!is_array($functionMeta)) {
             throw new \RuntimeException('Invalid function metadata');
         }

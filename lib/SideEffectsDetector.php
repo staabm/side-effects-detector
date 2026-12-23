@@ -28,10 +28,9 @@ final class SideEffectsDetector {
         T_UNSET_CAST
     ];
 
-    private const OUTPUT_TOKENS = [
-        T_PRINT,
-        T_ECHO,
-        T_INLINE_HTML
+    private const NON_LOCAL_VARIABLES = [
+        '$this', '$GLOBALS', '$_SERVER', '$_GET', '$_POST',
+        '$_FILES', '$_COOKIE', '$_SESSION', '$_REQUEST', '$_ENV',
     ];
 
     private const SCOPE_POLLUTING_FUNCTIONS = [
@@ -83,52 +82,51 @@ final class SideEffectsDetector {
         $tokens = token_get_all($code);
 
         $sideEffects = [];
-        for ($i = 0; $i < count($tokens); $i++) {
+        for ($i = 0, $count = count($tokens); $i < $count; $i++) {
             $token = $tokens[$i];
 
             if (!is_array($token) || $token[0] === T_WHITESPACE) {
                 continue;
             }
 
-            if ($token[0] === T_FUNCTION && $this->isAnonymousFunction($tokens, $i)) {
-                continue;
-            }
+            switch ($token[0]) {
+                case T_STRING:
+                case T_VARIABLE:
+                    break;
+                case T_ECHO:
+                case T_PRINT:
+                case T_INLINE_HTML:
+                    $sideEffects[] = SideEffect::STANDARD_OUTPUT;
+                    continue 2;
+                case T_EXIT:
+                    $sideEffects[] = SideEffect::PROCESS_EXIT;
+                    continue 2;
+                default:
+                    if (!in_array($token[0], $this->scopePollutingTokens, true)) {
+                        continue 2;
+                    }
+                    if ($token[0] === T_FUNCTION && $this->isAnonymousFunction($tokens, $i)) {
+                        continue 2;
+                    }
 
-            if (in_array($token[0], self::OUTPUT_TOKENS, true)) {
-                $sideEffects[] = SideEffect::STANDARD_OUTPUT;
-                continue;
-            }
-            if ($token[0] === T_EXIT) {
-                $sideEffects[] = SideEffect::PROCESS_EXIT;
-                continue;
-            }
-            if (in_array($token[0], $this->scopePollutingTokens, true)) {
-                $sideEffects[] = SideEffect::SCOPE_POLLUTION;
+                    $sideEffects[] = SideEffect::SCOPE_POLLUTION;
 
-                $i++;
-                if (in_array($token[0], [T_FUNCTION, T_CLASS], true)) {
-                    $this->consumeWhitespaces($tokens, $i);
-                }
+                    $i++;
+                    if (in_array($token[0], [T_FUNCTION, T_CLASS], true)) {
+                        $this->consumeWhitespaces($tokens, $i);
+                    }
 
-                // consume function/class-name
-                if (
-                    !array_key_exists($i, $tokens)
-                    || !is_array($tokens[$i])
-                    || $tokens[$i][0] !== T_STRING
-                ) {
-                    continue;
-                }
-
-                $i++;
-                continue;
-            }
-
-            if ($token[0] !== T_STRING && $token[0] !== T_VARIABLE) {
-                continue;
+                    // consume function/class-name
+                    if (($tokens[$i][0] ?? null) === T_STRING) {
+                        $i++;
+                    }
+                    continue 2;
             }
 
             $next = $i + 1;
-            $this->consumeWhitespaces($tokens, $next);
+            while (($tokens[$next][0] ?? null) === T_WHITESPACE) {
+                $next++;
+            }
             if ($token[0] === T_STRING && ($tokens[$next] ?? null) === '(') {
                 $callSideEffect = $this->getFunctionCallSideEffect($token[1]);
                 if ($callSideEffect !== null) {
@@ -149,7 +147,7 @@ final class SideEffectsDetector {
                 }
             }
 
-            if ($token[0] === T_VARIABLE && $this->isNonLocalVariable($tokens, $i)) {
+            if ($token[0] === T_VARIABLE && in_array($token[1], self::NON_LOCAL_VARIABLES, true)) {
                 $sideEffects[] = SideEffect::SCOPE_POLLUTION;
             }
         }
@@ -247,32 +245,6 @@ final class SideEffectsDetector {
             && $tokens[$index] === '('
         ) {
             return true;
-        }
-
-        return false;
-    }
-
-    /**
-     * @param array<int, array{0:int,1:string,2:int}|string|int> $tokens
-     */
-    private function isNonLocalVariable(array $tokens, int $index): bool
-    {
-        if (
-            array_key_exists($index, $tokens)
-            && is_array($tokens[$index])
-            && $tokens[$index][0] === T_VARIABLE
-        ) {
-            if (
-                in_array(
-                $tokens[$index][1],
-                [
-                    '$this',
-                    '$GLOBALS', '$_SERVER', '$_GET', '$_POST', '$_FILES', '$_COOKIE', '$_SESSION', '$_REQUEST', '$_ENV',
-                ],
-            true)
-            ) {
-                return true;
-            }
         }
 
         return false;

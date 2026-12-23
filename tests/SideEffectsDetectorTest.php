@@ -25,6 +25,20 @@ class SideEffectsDetectorTest extends TestCase {
         self::assertSame([SideEffect::UNKNOWN_CLASS], $second->getSideEffects('<?php trigger_error("warning");'));
     }
 
+    /**
+     * @runInSeparateProcess
+     */
+    public function testFunctionDefinedBetweenChecks(): void {
+        $detector = new SideEffectsDetector();
+        $code = '<?php sideEffectsDetectorTestFunction();';
+        self::assertSame([SideEffect::MAYBE], $detector->getSideEffects($code));
+
+        require __DIR__ . '/fixtures/functions.php';
+
+        self::assertSame([SideEffect::UNKNOWN_CLASS], $detector->getSideEffects($code));
+        self::assertSame([], $detector->getSideEffects('<?php sideEffectsDetectorTestValue();'));
+    }
+
     static public function dataHasSideEffects():iterable
     {
         yield ['<?php function abc() {}', [SideEffect::SCOPE_POLLUTION]];
